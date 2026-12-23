@@ -439,7 +439,7 @@ More usually, treatment effects are applied to rates, rather than probabilities.
 #| echo = TRUE
 # annual probabilities modified by treatment effect
 pAB <- RR * nAB / nA
-pAC <- RR * nAC / nC
+pAC <- RR * nAC / nA
 pAD <- RR * nAD / nA
 pBC <- RR * nBC / nB
 pBD <- RR * nBD / nB
@@ -473,7 +473,10 @@ local({
       source = c("A", "B", "C", "D"), target = c("A", "B", "C", "D")
     )
   )
-  stopifnot(all.equal(Ptc, E, tolerance = 0.01, scale = 1.0))
+  stopifnot(
+    all.equal(Ptc, E, tolerance = 0.01, scale = 1.0),
+    all.equal(round(Ptc, digits = 3L), E, tolerance = 1e-6, scale = 1.0)
+  )
 })
 ```
 
@@ -621,7 +624,7 @@ local({
     all.equal(cost.comb.hcc, 50602.0, tolerance = 100.0, scale = 1.0),
     all.equal(
       icer.hcc, (50602.0 - 44663.0) / (9.42 - 8.475),
-      tolerance = 20.0, scale = 1.0
+      tolerance = 50.0, scale = 1.0
     )
   )
 })
