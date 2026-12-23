@@ -758,3 +758,54 @@ test_that("utilities > 1 are supported via model variables", {
     0.01
   )
 })
+
+test_that("SM01-HIV vignette combination matrix uses nA denominator", {
+  vignette_path <- testthat::test_path(
+    "..", "..", "vignettes", "SM01-HIV.Rmd"
+  )
+  skip_if_not(file.exists(vignette_path))
+  lines <- readLines(vignette_path)
+  psa_idx <- grep("^# Probabilistic sensitivity analysis", lines)[[1L]]
+  lines <- lines[seq_len(psa_idx - 1L)]
+  fence_idx <- grep("^```", lines)
+  expect_true(length(fence_idx) >= 2L && length(fence_idx) %% 2L == 0L)
+  env <- new.env(parent = globalenv())
+  for (i in seq(1L, length(fence_idx), by = 2L)) {
+    start <- fence_idx[[i]]
+    end <- fence_idx[[i + 1L]]
+    if (!grepl("^```\\{r", lines[[start]])) {
+      next
+    }
+    if (end - start <= 1L) {
+      next
+    }
+    chunk <- lines[seq.int(start + 1L, end - 1L)]
+    chunk <- chunk[!grepl("^#\\|", chunk)]
+    if (
+      any(grepl("DiagrammeR|library\\(rdecision\\)|knitr::opts_chunk", chunk))
+    ) {
+      next
+    }
+    eval(parse(text = chunk), envir = env)
+  }
+  expected_ptc <- matrix(
+    data = c(
+      0.858, 0.103, 0.034, 0.005,
+      0.000, 0.787, 0.207, 0.006,
+      0.000, 0.000, 0.873, 0.127,
+      0.000, 0.000, 0.000, 1.000
+    ),
+    nrow = 4L, byrow = TRUE,
+    dimnames = list(
+      source = c("A", "B", "C", "D"),
+      target = c("A", "B", "C", "D")
+    )
+  )
+  expect_identical(round(env[["Ptc"]], digits = 3L), expected_ptc)
+  expect_intol(
+    env[["Ptc"]][["A", "C"]],
+    env[["RR"]] * env[["nAC"]] / env[["nA"]],
+    tolerance = 1e-12
+  )
+  expect_intol(env[["icer"]], 6276.0, tolerance = 2.0)
+})
